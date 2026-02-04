@@ -1,0 +1,444 @@
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Chat-App</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <style>
+            :root {
+    --ink: #e6eaf2;
+    --ink-soft: #aab1c5;
+
+    --ocean: #4fd1c5;
+    --ocean-deep: #2c9faf;
+    --coral: #ff8a65;
+
+    --sand: #0b0f1e;
+    --mist: #111633;
+    --sun: #0c1026;
+
+    --panel: #161a2f;
+    --line: rgba(255, 255, 255, 0.08);
+
+    --shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "IBM Plex Sans", sans-serif;
+    color: var(--ink);
+    background: linear-gradient(
+        135deg,
+        #0b0f1e 0%,
+        #111633 45%,
+        #0c1026 100%
+    );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* Floating background glow */
+body::before,
+body::after {
+    content: "";
+    position: absolute;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle at top, rgba(255, 138, 101, 0.25), transparent 70%);
+    z-index: 0;
+    animation: float 12s ease-in-out infinite;
+}
+
+body::before {
+    top: -120px;
+    right: -80px;
+}
+
+body::after {
+    bottom: -160px;
+    left: -120px;
+    background: radial-gradient(circle at top, rgba(79, 209, 197, 0.25), transparent 70%);
+    animation-delay: 3s;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(18px); }
+}
+
+/* App container */
+.app {
+    width: min(980px, 100%);
+    background: rgba(22, 26, 47, 0.88);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    box-shadow: var(--shadow);
+    padding: 28px;
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 24px;
+}
+
+/* Header */
+.app__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.brand__mark {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--ocean), var(--coral));
+    display: grid;
+    place-items: center;
+    color: #0b1220;
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    box-shadow: 0 14px 24px rgba(79, 209, 197, 0.3);
+}
+
+.brand__text h1 {
+    margin: 0;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: clamp(26px, 4vw, 34px);
+}
+
+.brand__text p {
+    margin: 6px 0 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+}
+
+/* Status */
+.status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: #10142a;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--ink-soft);
+}
+
+.status__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.25);
+}
+
+/* Chat */
+.chat {
+    background: var(--panel);
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    padding: 18px;
+    display: grid;
+    gap: 18px;
+}
+
+.chat__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(79, 209, 197, 0.15);
+    color: #7ceae0;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.helper {
+    font-size: 12px;
+    color: var(--ink-soft);
+}
+
+/* Messages window */
+.chat__window {
+    background: linear-gradient(180deg, #161a2f 0%, #11152a 100%);
+    border-radius: 18px;
+    padding: 18px;
+    min-height: 320px;
+    max-height: 420px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+}
+
+.empty {
+    text-align: center;
+    color: var(--ink-soft);
+    padding: 40px 16px;
+}
+
+/* Messages */
+.messages {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.message {
+    max-width: min(70%, 520px);
+    align-self: flex-start;
+    background: rgba(79, 209, 197, 0.15);
+    border-radius: 18px 18px 18px 6px;
+    padding: 12px 16px;
+    display: grid;
+    gap: 6px;
+    animation: rise 0.3s ease;
+}
+
+.message--outgoing {
+    align-self: flex-end;
+    background: linear-gradient(135deg, var(--ocean), var(--ocean-deep));
+    color: #0b1220;
+    border-radius: 18px 18px 6px 18px;
+}
+
+.message__author {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(230, 234, 242, 0.75);
+}
+
+.message__text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.message__time {
+    font-size: 11px;
+    color: rgba(230, 234, 242, 0.55);
+}
+
+@keyframes rise {
+    from { transform: translateY(6px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* Composer */
+.composer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+}
+
+.composer__field input {
+    width: 100%;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+    font-size: 15px;
+    background: #0f1328;
+    color: var(--ink);
+    outline: none;
+}
+
+.composer__field input::placeholder {
+    color: var(--ink-soft);
+}
+
+.composer__field input:focus {
+    border-color: rgba(79, 209, 197, 0.6);
+    box-shadow: 0 0 0 4px rgba(79, 209, 197, 0.2);
+}
+
+/* Send button */
+.send {
+    border: none;
+    border-radius: 14px;
+    padding: 14px 20px;
+    background: linear-gradient(135deg, #ff8a65, #ffb074);
+    color: #1b1b1b;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 12px 22px rgba(255, 138, 101, 0.35);
+}
+
+.send:hover {
+    transform: translateY(-1px);
+}
+
+.send:active {
+    transform: translateY(1px);
+}
+
+/* Accessibility */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
+/* Mobile */
+@media (max-width: 720px) {
+    .composer {
+        grid-template-columns: 1fr;
+    }
+    .send {
+        width: 100%;
+    }
+    .message {
+        max-width: 100%;
+    }
+}
+
+        </style>
+    </head>
+    <body>
+        <main class="app">
+            <header class="app__header">
+                <div class="brand">
+                    <div class="brand__mark">CA</div>
+                    <div class="brand__text">
+                        <h1>Chatting Room</h1>
+                        <p>Realtime, shared space for quick conversations.</p>
+                    </div>
+                </div>
+                <div class="status">
+                    <span class="status__dot" aria-hidden="true"></span>
+                    Live connection
+                </div>
+            </header>
+
+            <section class="chat">
+                <div class="chat__top">
+                    <span class="chip">Socket.IO</span>
+                    <span class="helper">Messages sync instantly across devices.</span>
+                </div>
+
+                <div class="chat__window" role="log" aria-live="polite" aria-relevant="additions">
+                    <div id="empty" class="empty">Start the conversation. Say hello to everyone online.</div>
+                    <ul id="messages" class="messages"></ul>
+                </div>
+
+                <form class="composer" id="composer" autocomplete="off">
+                    <div class="composer__field">
+                        <label class="visually-hidden" for="message">Type your message</label>
+                        <input type="text" id="message" placeholder="Write a message and press Enter..." maxlength="500" />
+                    </div>
+                    <button class="send" id="sendbtn" type="submit">Send message</button>
+                </form>
+            </section>
+        </main>
+
+        <script src="/socket.io/socket.io.js"></script>
+        <script>
+            const socket = io();
+            const sendbtn = document.getElementById('sendbtn');
+            const form = document.getElementById('composer');
+            const msg = document.getElementById('message');
+            const messages = document.getElementById('messages');
+            const emptyState = document.getElementById('empty');
+
+            const clientId = (() => {
+                if (window.crypto && crypto.randomUUID) {
+                    return crypto.randomUUID();
+                }
+                return `guest-${Math.random().toString(16).slice(2)}`;
+            })();
+
+            const timeFormatter = new Intl.DateTimeFormat([], {
+                hour: '2-digit',
+                minute: '2-digit',
+            });
+
+            function addMessage(payload) {
+                if (!payload || typeof payload.text !== 'string') return;
+
+                const isSelf = payload.id === clientId;
+                const li = document.createElement('li');
+                li.className = `message ${isSelf ? 'message--outgoing' : ''}`.trim();
+
+                const author = document.createElement('span');
+                author.className = 'message__author';
+                author.textContent = isSelf ? 'You' : 'Guest';
+
+                const text = document.createElement('p');
+                text.className = 'message__text';
+                text.textContent = payload.text;
+
+                const time = document.createElement('span');
+                time.className = 'message__time';
+                const messageTime = typeof payload.ts === 'number' ? payload.ts : Date.now();
+                time.textContent = timeFormatter.format(new Date(messageTime));
+
+                li.append(author, text, time);
+                messages.appendChild(li);
+                emptyState.hidden = true;
+                messages.scrollTop = messages.scrollHeight;
+            }
+
+            socket.on('message', (payload) => {
+                addMessage(payload);
+            });
+
+            function sendMessage() {
+                const message = msg.value.trim();
+                if (!message) return;
+
+                socket.timeout(5000).emit('user-message', {
+                    id: clientId,
+                    text: message,
+                    ts: Date.now(),
+                });
+
+                msg.value = '';
+                msg.focus();
+            }
+
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                sendMessage();
+            });
+
+            msg.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    sendMessage();
+                }
+            });
+        </script>
+    </body>
+    </html>
