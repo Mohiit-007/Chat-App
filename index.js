@@ -5,7 +5,10 @@ const server = http.createServer(app);
 const path = require("path");
 
 const { Server } = require("socket.io");
-const io = new Server(server);
+const io = new Server(server, {
+    cors: { origin: "*" },
+    pingTimeout: 60000,
+});
 
 const users = new Map();
 
@@ -67,6 +70,9 @@ io.on("connection", (socket) => {
     });
 });
 
+// Health check endpoint (required by most platforms)
+app.get("/health", (req, res) => res.status(200).json({ status: "ok" }));
+
 app.use(express.static(path.resolve("./public")));
 
 app.get("/", (req, res) => {
@@ -74,4 +80,4 @@ app.get("/", (req, res) => {
 });
 
 const PORT = process.env.PORT || 8000;
-server.listen(PORT, () => console.log(`server started at http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
