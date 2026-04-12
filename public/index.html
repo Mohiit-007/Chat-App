@@ -364,81 +364,106 @@ body::after {
         </main>
 
         <script src="/socket.io/socket.io.js"></script>
-        <script>
-            const socket = io();
-            const sendbtn = document.getElementById('sendbtn');
-            const form = document.getElementById('composer');
-            const msg = document.getElementById('message');
-            const messages = document.getElementById('messages');
-            const emptyState = document.getElementById('empty');
+    <script>
+        const socket = io();
+        const form = document.getElementById('composer');
+        const msg = document.getElementById('message');
+        const messages = document.getElementById('messages');
+        const emptyState = document.getElementById('empty');
 
-            const clientId = (() => {
-                if (window.crypto && crypto.randomUUID) {
-                    return crypto.randomUUID();
-                }
-                return `guest-${Math.random().toString(16).slice(2)}`;
-            })();
+        const STORAGE_KEY = "chat-messages";
 
-            const timeFormatter = new Intl.DateTimeFormat([], {
-                hour: '2-digit',
-                minute: '2-digit',
-            });
+        // Load saved messages
+        let savedMessages = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 
-            function addMessage(payload) {
-                if (!payload || typeof payload.text !== 'string') return;
+        const clientId = (() => {
+            if (window.crypto && crypto.randomUUID) {
+                return crypto.randomUUID();
+            }
+            return `guest-${Math.random().toString(16).slice(2)}`;
+        })();
 
-                const isSelf = payload.id === clientId;
-                const li = document.createElement('li');
-                li.className = `message ${isSelf ? 'message--outgoing' : ''}`.trim();
+        const timeFormatter = new Intl.DateTimeFormat([], {
+            hour: '2-digit',
+            minute: '2-digit',
+        });
 
-                const author = document.createElement('span');
-                author.className = 'message__author';
-                author.textContent = isSelf ? 'You' : 'Guest';
+        function saveToLocalStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedMessages));
+        }
 
-                const text = document.createElement('p');
-                text.className = 'message__text';
-                text.textContent = payload.text;
+        function addMessage(payload, shouldSave = true) {
+            if (!payload || typeof payload.text !== 'string') return;
 
-                const time = document.createElement('span');
-                time.className = 'message__time';
-                const messageTime = typeof payload.ts === 'number' ? payload.ts : Date.now();
-                time.textContent = timeFormatter.format(new Date(messageTime));
+            const isSelf = payload.id === clientId;
+            const li = document.createElement('li');
+            li.className = `message ${isSelf ? 'message--outgoing' : ''}`.trim();
 
-                li.append(author, text, time);
-                messages.appendChild(li);
+            const author = document.createElement('span');
+            author.className = 'message__author';
+            author.textContent = isSelf ? 'You' : 'Guest';
+
+            const text = document.createElement('p');
+            text.className = 'message__text';
+            text.textContent = payload.text;
+
+            const time = document.createElement('span');
+            time.className = 'message__time';
+            const messageTime = typeof payload.ts === 'number' ? payload.ts : Date.now();
+            time.textContent = timeFormatter.format(new Date(messageTime));
+
+            li.append(author, text, time);
+            messages.appendChild(li);
+
+            emptyState.hidden = true;
+            messages.scrollTop = messages.scrollHeight;
+
+            if (shouldSave) {
+                savedMessages.push(payload);
+                saveToLocalStorage();
+            }
+        }
+
+        // 🔁 Restore messages on page load
+        window.addEventListener("DOMContentLoaded", () => {
+            if (savedMessages.length > 0) {
                 emptyState.hidden = true;
-                messages.scrollTop = messages.scrollHeight;
+                savedMessages.forEach(msg => addMessage(msg, false));
             }
+        });
 
-            socket.on('message', (payload) => {
-                addMessage(payload);
-            });
+        socket.on('message', (payload) => {
+            addMessage(payload);
+        });
 
-            function sendMessage() {
-                const message = msg.value.trim();
-                if (!message) return;
+        function sendMessage() {
+            const message = msg.value.trim();
+            if (!message) return;
 
-                socket.timeout(5000).emit('user-message', {
-                    id: clientId,
-                    text: message,
-                    ts: Date.now(),
-                });
+            const payload = {
+                id: clientId,
+                text: message,
+                ts: Date.now(),
+            };
 
-                msg.value = '';
-                msg.focus();
-            }
+            socket.emit('user-message', payload);
 
-            form.addEventListener('submit', (event) => {
+            msg.value = '';
+            msg.focus();
+        }
+
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            sendMessage();
+        });
+
+        msg.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
                 sendMessage();
-            });
+            }
+        });
+    </script>
 
-            msg.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault();
-                    sendMessage();
-                }
-            });
-        </script>
     </body>
     </html>
